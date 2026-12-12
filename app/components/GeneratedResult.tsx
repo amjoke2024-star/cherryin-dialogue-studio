@@ -170,7 +170,7 @@ export default function GeneratedResult({
         flashStatus(payload.error || "打开失败");
         return;
       }
-      flashStatus(target === "photoshop" ? "已送至 PS" : "已在 Finder 显示");
+      flashStatus(target === "photoshop" ? "已送至 PS" : "已打开目录");
     } catch {
       flashStatus("打开失败");
     }
@@ -221,8 +221,8 @@ export default function GeneratedResult({
             <button type="button" onClick={(event) => handleLocalOpen(event, "photoshop")} title="直接用 Adobe Photoshop 打开本地原图">
               PS打开
             </button>
-            <button type="button" onClick={(event) => handleLocalOpen(event, "finder")} title="在 Finder 中定位本地原图">
-              Finder
+            <button type="button" onClick={(event) => handleLocalOpen(event, "finder")} title="在系统文件管理器中定位本地原图">
+              目录
             </button>
           </>
         )}
