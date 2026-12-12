@@ -85,14 +85,20 @@ function browserDownload(href: string, filename: string) {
   link.remove();
 }
 
+import { buildExportFilename } from "./image-export-name.ts";
+
 export function downloadImageBatch(
   images: string[],
   createdAt: number,
   download: ImageDownloader = browserDownload,
+  prompt?: string,
 ) {
   if (!images.length) return 0;
   const params = new URLSearchParams({ createdAt: String(createdAt) });
   images.forEach((image) => params.append("file", image));
-  download(`/api/download-batch?${params}`, `cherryin-${createdAt}.zip`);
+  const filename = prompt
+    ? buildExportFilename({ prompt, createdAt, ext: "zip" })
+    : `cherryin-${createdAt}.zip`;
+  download(`/api/download-batch?${params}`, filename);
   return images.length;
 }

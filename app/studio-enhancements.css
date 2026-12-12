@@ -1,0 +1,430 @@
+/* Quick action bar under each generated image */
+.result-quick-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.result-quick-bar button {
+  padding: 2px 7px;
+  font-size: 11px;
+  line-height: 1.5;
+  border-radius: 6px;
+  border: 1px solid rgba(128, 128, 128, 0.25);
+  background: rgba(128, 128, 128, 0.08);
+  color: inherit;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.result-quick-bar button:hover {
+  background: rgba(128, 128, 128, 0.18);
+  border-color: rgba(128, 128, 128, 0.45);
+}
+
+.result-handoff-group {
+  display: inline-flex;
+  gap: 3px;
+  margin-left: auto;
+}
+
+.result-quick-toast {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(17, 24, 39, 0.86);
+  color: #fff;
+  font-size: 12px;
+  pointer-events: none;
+  z-index: 4;
+  white-space: nowrap;
+}
+
+/* Enhanced Image Comparison Dialog */
+.comparison-dialog-enhanced {
+  width: min(94vw, 1360px);
+  max-width: 94vw;
+  max-height: 92vh;
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.comparison-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.2);
+  flex-wrap: wrap;
+}
+
+.comparison-toolbar-left,
+.comparison-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.comparison-mode-tabs {
+  display: inline-flex;
+  border-radius: 8px;
+  padding: 2px;
+  background: rgba(128, 128, 128, 0.12);
+}
+
+.comparison-mode-tabs button {
+  padding: 4px 10px;
+  font-size: 12px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.comparison-mode-tabs button.active {
+  background: #111827;
+  color: #fff;
+}
+
+.comparison-hint {
+  font-size: 12px;
+  opacity: 0.65;
+}
+
+.comparison-zoom-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid rgba(128, 128, 128, 0.25);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.comparison-zoom-controls button {
+  padding: 3px 8px;
+  font-size: 12px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.comparison-zoom-controls button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.comparison-slider-wrap {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: 12px 16px 16px;
+  gap: 10px;
+}
+
+.comparison-slider-stage {
+  position: relative;
+  width: 100%;
+  height: min(68vh, 720px);
+  overflow: hidden;
+  border-radius: 10px;
+  background: #111317;
+  user-select: none;
+  touch-action: none;
+}
+
+.comparison-stage-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform-origin: center center;
+  will-change: transform;
+}
+
+.comparison-slider-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.comparison-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.6);
+  transform: translateX(-1px);
+  cursor: ew-resize;
+  z-index: 5;
+}
+
+.comparison-divider-handle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: rgba(17, 24, 39, 0.88);
+  color: #fff;
+  border: 2px solid #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+.comparison-badge {
+  position: absolute;
+  top: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(17, 24, 39, 0.78);
+  color: #fff;
+  font-size: 12px;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.comparison-badge-left {
+  left: 12px;
+}
+
+.comparison-badge-right {
+  right: 12px;
+}
+
+.comparison-slider-captions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  font-size: 12px;
+}
+
+.comparison-slider-captions div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.comparison-slider-captions span {
+  opacity: 0.75;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.comparison-grid-zoomable {
+  padding: 12px 16px 16px;
+  overflow: auto;
+  user-select: none;
+}
+
+.comparison-cell-viewport {
+  position: relative;
+  height: min(62vh, 660px);
+  overflow: hidden;
+  border-radius: 8px;
+  background: #111317;
+}
+
+.comparison-cell-viewport img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform-origin: center center;
+}
+
+/* Studio Recipes Bar */
+.recipes-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  margin-bottom: 6px;
+  border-radius: 10px;
+  background: rgba(128, 128, 128, 0.06);
+  border: 1px solid rgba(128, 128, 128, 0.14);
+  overflow-x: auto;
+}
+
+.recipes-bar-label {
+  font-size: 11px;
+  opacity: 0.65;
+  white-space: nowrap;
+}
+
+.recipes-list {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.recipe-chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid rgba(128, 128, 128, 0.25);
+  background: rgba(255, 255, 255, 0.65);
+  overflow: hidden;
+}
+
+.recipe-chip-apply {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border: none;
+  background: transparent;
+  font-size: 12px;
+  color: inherit;
+  cursor: pointer;
+}
+
+.recipe-chip-apply small {
+  font-size: 10px;
+  opacity: 0.6;
+}
+
+.recipe-chip-delete {
+  padding: 3px 6px 3px 2px;
+  border: none;
+  background: transparent;
+  font-size: 12px;
+  opacity: 0.55;
+  cursor: pointer;
+  color: inherit;
+}
+
+.recipe-chip-delete:hover {
+  opacity: 1;
+}
+
+.recipe-add-btn {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px dashed rgba(128, 128, 128, 0.4);
+  background: transparent;
+  font-size: 12px;
+  color: inherit;
+  cursor: pointer;
+}
+
+.recipe-add-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.recipe-create-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.recipe-create-form input {
+  width: 160px;
+  padding: 3px 8px;
+  font-size: 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  background: #fff;
+  color: #111;
+}
+
+.recipe-create-form button {
+  padding: 3px 8px;
+  font-size: 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* Settings: Notification toggle & Storage cleanup */
+.settings-extra-divider {
+  margin: 10px 0;
+  border: none;
+  border-top: 1px solid rgba(128, 128, 128, 0.18);
+}
+
+.notify-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.notify-toggle-row label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.storage-cleanup-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.storage-cleanup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.storage-cleanup-head button,
+.storage-cleanup-actions button {
+  padding: 3px 8px;
+  font-size: 11px;
+  border-radius: 6px;
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.storage-cleanup-meta {
+  margin: 0;
+  opacity: 0.78;
+  font-size: 11px;
+}
+
+.storage-cleanup-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.storage-danger-btn {
+  background: #dc2626 !important;
+  border-color: #dc2626 !important;
+  color: #fff !important;
+}
+
+.storage-cleanup-notice {
+  margin: 0;
+  font-size: 11px;
+  color: #15803d;
+}

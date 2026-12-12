@@ -9,6 +9,7 @@ import {
 } from "react";
 import "./model-grid.css";
 import "./product-blend.css";
+import "./studio-enhancements.css";
 import {
   markDraftImagesCleared,
   readDraftImages,
@@ -17,7 +18,11 @@ import {
   studioDraftFormKey,
 } from "../lib/studio-draft";
 import { matchesStudioHistory, retainStudioHistory } from "../lib/studio-history";
-import GeneratedResult from "./components/GeneratedResult";
+import type { StudioRecipe } from "../lib/studio-recipes";
+import GeneratedResult, { type HandoffTargetMode } from "./components/GeneratedResult";
+import ImageComparisonDialog from "./components/ImageComparisonDialog";
+import StudioRecipesBar from "./components/StudioRecipesBar";
+import StorageCleanupSection from "./components/StorageCleanupSection";
 import TextEditWorkspace from "./components/TextEditWorkspace";
 import ProductBlendWorkspace from "./components/ProductBlendWorkspace";
 import { recognizeImageText, terminateOcr } from "../lib/browser-ocr";
@@ -451,11 +456,8 @@ export default function Home() {
   } | null>(null);
   const [comparison, setComparison] = useState<ComparisonImage[]>([]);
   const [comparisonOpen, setComparisonOpen] = useState(false);
-  const comparisonDialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = comparisonDialog.current;
-    if (comparisonOpen && dialog && !dialog.open) dialog.showModal();
-  }, [comparisonOpen]);
+  const [recipes, setRecipes] = useState<StudioRecipe[]>([]);
+  const [notifyOnComplete, setNotifyOnComplete] = useState(true);
   const [referencePreview, setReferencePreview] = useState<{
     references: Attachment[];
     index: number;
@@ -636,6 +638,17 @@ export default function Home() {
         localHistory = JSON.parse(
           localStorage.getItem("dialogue-studio-history") || "[]",
         ) as Turn[];
+      } catch {}
+      try {
+        const savedNotify = localStorage.getItem("dialogue-studio-notify");
+        if (savedNotify === "0") setNotifyOnComplete(false);
+      } catch {}
+      try {
+        const recipeRes = await fetch("/api/recipes", { cache: "no-store" });
+        if (recipeRes.ok) {
+          const recipeData = (await recipeRes.json()) as { recipes?: StudioRecipe[] };
+          if (Array.isArray(recipeData.recipes)) setRecipes(recipeData.recipes);
+        }
       } catch {}
       try {
         const response = await fetch("/api/history", { cache: "no-store" });
@@ -1236,6 +1249,146 @@ export default function Home() {
     setPreview(null);
     window.requestAnimationFrame(() => promptInput.current?.focus({ preventScroll: true }));
   }
+  function handoffResultToMode(image: string, index: number, target: HandoffTargetMode) {
+    if (!draftReady) return;
+    const item: Attachment = { data: image, name: `生成图 ${index + 1}` };
+    setPreview(null);
+    setError("");
+    if (target === "text-edit") {
+      setTextEditImage(item);
+      setTextRegions([]);
+      setActiveTextRegion(null);
+      setTextEditWorkspaceExpanded(true);
+      switchStudioMode("text-edit");
+    } else if (target === "product-blend") {
+      setProductBlendImage(item);
+      setProductBlendBox(null);
+      setProductBlendWorkspaceExpanded(true);
+      switchStudioMode("product-blend");
+    } else {
+      setAttachments([item]);
+      switchStudioMode("image-upscale");
+    }
+    window.requestAnimationFrame(() => promptInput.current?.focus({ preventScroll: true }));
+  }
+  function reuseTurnParams(turn: Turn) {
+    if (!draftReady) return;
+    const source = turn.apiSource || sourceForModel(turn.modelId);
+    if (source !== apiSource) selectApiSource(source);
+    setStudioMode(normalizeStudioMode(turn.mode));
+    if (turn.modelId) setModel(turn.modelId);
+    const ratio = ratios.find((item) => item.name === turn.ratioName);
+    if (ratio) {
+      setRatioName(ratio.name);
+      setSize(ratio.value);
+    }
+    if (turn.resolution) setResolution(turn.resolution);
+    if (turn.quality) setQuality(turn.quality);
+    setPrompt(turn.prompt || "");
+    if (turn.attachments?.length) {
+      setAttachments(persistentTextEditReferences(turn.attachments));
+    }
+    setRecentMenu(null);
+    setError("");
+    window.requestAnimationFrame(() => promptInput.current?.focus({ preventScroll: true }));
+  }
+  async function persistRecipes(next: StudioRecipe[]) {
+    setRecipes(next);
+    try {
+      const response = await fetch("/api/recipes", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ recipes: next }),
+      });
+      if (response.ok) {
+        const data = (await response.json()) as { recipes?: StudioRecipe[] };
+        if (Array.isArray(data.recipes)) setRecipes(data.recipes);
+      }
+    } catch {}
+  }
+  function saveCurrentAsRecipe(name: string) {
+    const cleanAttachments = attachments
+      .filter((item) => !item.transient && item.role !== "mask")
+      .map((item) => ({ name: item.name, data: item.data }));
+    const next: StudioRecipe[] = [
+      {
+        id: `recipe-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        name,
+        prompt,
+        mode: studioMode,
+        model,
+        aspectRatio: ratioName,
+        resolution,
+        attachments: cleanAttachments.length ? cleanAttachments : undefined,
+        createdAt: Date.now(),
+      },
+      ...recipes,
+    ];
+    void persistRecipes(next);
+  }
+  function applyRecipe(recipe: StudioRecipe) {
+    if (!draftReady) return;
+    if (recipe.mode) switchStudioMode(normalizeStudioMode(recipe.mode as StudioMode));
+    if (recipe.model) setModel(recipe.model);
+    if (recipe.aspectRatio) {
+      const ratio = ratios.find((item) => item.name === recipe.aspectRatio);
+      if (ratio) {
+        setRatioName(ratio.name);
+        setSize(ratio.value);
+      }
+    }
+    if (recipe.resolution) setResolution(recipe.resolution);
+    setPrompt(recipe.prompt);
+    if (recipe.attachments?.length) {
+      setAttachments(recipe.attachments);
+    }
+    window.requestAnimationFrame(() => promptInput.current?.focus({ preventScroll: true }));
+  }
+  function deleteRecipe(id: string) {
+    void persistRecipes(recipes.filter((item) => item.id !== id));
+  }
+  function toggleNotifyOnComplete(enabled: boolean) {
+    setNotifyOnComplete(enabled);
+    try {
+      localStorage.setItem("dialogue-studio-notify", enabled ? "1" : "0");
+    } catch {}
+    if (enabled && typeof Notification !== "undefined" && Notification.permission === "default") {
+      void Notification.requestPermission().catch(() => {});
+    }
+  }
+  function notifyGenerationFinished(imageCount: number, promptText: string) {
+    if (!notifyOnComplete || imageCount <= 0) return;
+    if (typeof document === "undefined" || !document.hidden) return;
+    try {
+      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (AudioCtx) {
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(660, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.06, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.3);
+        setTimeout(() => void ctx.close().catch(() => {}), 400);
+      }
+    } catch {}
+    try {
+      if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+        const note = new Notification("画室出图完成", {
+          body: `已生成 ${imageCount} 张 · ${(promptText || "新作品").slice(0, 36)}`,
+        });
+        note.onclick = () => {
+          window.focus();
+          note.close();
+        };
+      }
+    } catch {}
+  }
   async function chooseFiles(event: ChangeEvent<HTMLInputElement>) {
     await addFiles(Array.from(event.target.files || []));
     event.target.value = "";
@@ -1738,6 +1891,9 @@ export default function Home() {
       } else if (!original) {
         saveTurns(mergeHistory(turnsRef.current, [turn]));
       }
+      if (images.length > 0) {
+        notifyGenerationFinished(images.length, turn.prompt);
+      }
       keepForRecovery = false;
     } catch (e) {
       if (pageUnloadingRef.current) return;
@@ -1808,6 +1964,13 @@ export default function Home() {
           <span>{studioMode === "generate" ? "支持 PNG、JPEG、WebP · 最多 5 张" : "支持 PNG、JPEG、WebP · 每次 1 张"}</span>
         </div>
       )}
+      <StudioRecipesBar
+        recipes={recipes}
+        canSave={Boolean(prompt.trim() || attachments.length)}
+        onApply={applyRecipe}
+        onSave={saveCurrentAsRecipe}
+        onDelete={deleteRecipe}
+      />
       <div className="prompt-top">
         <button
           className={
@@ -2354,6 +2517,9 @@ export default function Home() {
                 </button>
                 {recentMenu?.id === turn.id && (
                   <div className="recent-menu" style={{ top: recentMenu.top, right: recentMenu.right }}>
+                    <button onClick={() => reuseTurnParams(turn)}>
+                      载入参数到输入框
+                    </button>
                     <button onClick={() => { toggleFavorite(turn.id); setRecentMenu(null); }}>
                       {turn.favorite ? "取消收藏" : "收藏该批次"}
                     </button>
@@ -2481,6 +2647,19 @@ export default function Home() {
                 />
               </>
             )}
+            <hr className="settings-extra-divider" />
+            <div className="notify-toggle-row">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={notifyOnComplete}
+                  onChange={(event) => toggleNotifyOnComplete(event.target.checked)}
+                />
+                <span>后台出图完成时系统通知与提示音</span>
+              </label>
+            </div>
+            <hr className="settings-extra-divider" />
+            <StorageCleanupSection />
           </div>
         )}
       </aside>
@@ -2513,9 +2692,14 @@ export default function Home() {
                             src={image}
                             alt={`已完成结果 ${index + 1}`}
                             downloadName={`cherryin-${job.submittedAt || 0}-${index + 1}.png`}
+                            prompt={job.prompt}
+                            createdAt={job.submittedAt}
+                            imageIndex={index}
+                            totalImages={count}
                             statusLabel={`${index + 1} / ${count} 已完成`}
                             onOpen={() => setPreview({ turnId: job.queueId, index })}
                             onUseReference={() => useResultAsReference(image, index)}
+                            onHandoff={(mode) => handoffResultToMode(image, index, mode)}
                           />
                         ) : (
                           <div key={index}>
@@ -2583,11 +2767,16 @@ export default function Home() {
                         src={image}
                         alt={`生成结果 ${index + 1}`}
                         downloadName={`cherryin-${turn.createdAt}-${index + 1}.png`}
+                        prompt={turn.prompt}
+                        createdAt={turn.createdAt}
+                        imageIndex={index}
+                        totalImages={turn.images.length}
                         onOpen={() => setPreview({ turnId: turn.id, index })}
                         priority={priorityTurnIds.has(turn.id)}
                         compared={comparison.some((item) => item.turnId === turn.id && item.index === index)}
                         onCompare={() => toggleComparison(turn.id, index)}
                         onUseReference={() => useResultAsReference(image, index)}
+                        onHandoff={(mode) => handoffResultToMode(image, index, mode)}
                       />
                     ))}
                   </div>
@@ -2668,7 +2857,7 @@ export default function Home() {
                   )}
                   {turn.images.length > 0 && (
                     <button
-                      onClick={() => downloadImageBatch(turn.images, turn.createdAt)}
+                      onClick={() => downloadImageBatch(turn.images, turn.createdAt, undefined, turn.prompt)}
                     >
                       全部下载
                     </button>
@@ -2712,26 +2901,16 @@ export default function Home() {
           <button aria-label="清除对比选择" onClick={() => setComparison([])}>×</button>
         </div>
       )}
-      {comparisonOpen && comparisonImages.length === 2 && (
-        <dialog ref={comparisonDialog} className="comparison-dialog" aria-labelledby="comparison-title"
-          onClose={() => setComparisonOpen(false)}>
-          <header>
-            <h2 id="comparison-title">图片对比</h2>
-            <button autoFocus onClick={() => comparisonDialog.current?.close()}>关闭</button>
-          </header>
-          <div className="comparison-grid">
-            {comparisonImages.map(({ turn, index, src }) => (
-              <figure key={`${turn.id}-${index}`}>
-                <img src={src} alt={`对比图 · 第 ${index + 1} 张`} />
-                <figcaption>
-                  <small>{recentTimeFormat.format(turn.createdAt)} · 第 {index + 1} 张</small>
-                  <span>{turn.prompt}</span>
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-        </dialog>
-      )}
+      <ImageComparisonDialog
+        open={comparisonOpen && comparisonImages.length === 2}
+        items={comparisonImages.map(({ turn, index, src }) => ({
+          key: `${turn.id}-${index}`,
+          src,
+          label: `${recentTimeFormat.format(turn.createdAt)} · 第 ${index + 1} 张`,
+          prompt: turn.prompt,
+        }))}
+        onClose={() => setComparisonOpen(false)}
+      />
       {preview && previewTurn && (
         <div
           className="image-lightbox"
