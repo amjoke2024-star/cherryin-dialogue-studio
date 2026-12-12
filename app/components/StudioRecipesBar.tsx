@@ -27,9 +27,14 @@ export default function StudioRecipesBar({
     setCreating(false);
   };
 
+  const isEmpty = recipes.length === 0 && !creating;
+
   return (
-    <div className="recipes-bar" aria-label="常用配方">
-      <span className="recipes-bar-label">配方</span>
+    <div
+      className={isEmpty ? "recipes-bar recipes-bar-minimal" : "recipes-bar"}
+      aria-label="常用配方"
+    >
+      {!isEmpty && <span className="recipes-bar-label">配方</span>}
       <div className="recipes-list">
         {recipes.map((recipe) => (
           <span key={recipe.id} className="recipe-chip">
@@ -73,7 +78,7 @@ export default function StudioRecipesBar({
                 }
               }}
             />
-            <button type="button" onClick={submit} disabled={!name.trim()}>
+            <button type="button" className="recipe-confirm-btn" onClick={submit} disabled={!name.trim()}>
               保存
             </button>
             <button
@@ -92,7 +97,7 @@ export default function StudioRecipesBar({
             className="recipe-add-btn"
             disabled={!canSave}
             onClick={() => setCreating(true)}
-            title={canSave ? "将当前提示词、参考图与模型参数保存为常用配方" : "先输入提示词或上传参考图即可保存配方"}
+            title={canSave ? "将当前提示词、参考图与模型参数保存为常用配方" : "先输入提示词或上传参考图即可存为常用配方"}
           >
             + 存为配方
           </button>

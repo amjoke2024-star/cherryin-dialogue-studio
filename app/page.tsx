@@ -2122,30 +2122,41 @@ export default function Home() {
         />
       )}
       <div className="prompt-tools">
-        <button
-          className={studioMode === "generate" ? "tool active" : "tool"}
-          onClick={() => switchStudioMode("generate")}
-        >
-          图片生成
-        </button>
-        <button
-          className={studioMode === "text-edit" ? "tool active" : "tool"}
-          onClick={() => switchStudioMode("text-edit")}
-        >
-          图片改字
-        </button>
-        <button
-          className={studioMode === "product-blend" ? "tool active" : "tool"}
-          onClick={() => switchStudioMode("product-blend")}
-        >
-          产品溶图
-        </button>
-        <button
-          className={studioMode === "image-upscale" ? "tool active" : "tool"}
-          onClick={() => switchStudioMode("image-upscale")}
-        >
-          图片放大
-        </button>
+        <div className="mode-segmented" role="tablist" aria-label="创作模式">
+          <button
+            role="tab"
+            aria-selected={studioMode === "generate"}
+            className={studioMode === "generate" ? "tool active" : "tool"}
+            onClick={() => switchStudioMode("generate")}
+          >
+            图片生成
+          </button>
+          <button
+            role="tab"
+            aria-selected={studioMode === "text-edit"}
+            className={studioMode === "text-edit" ? "tool active" : "tool"}
+            onClick={() => switchStudioMode("text-edit")}
+          >
+            图片改字
+          </button>
+          <button
+            role="tab"
+            aria-selected={studioMode === "product-blend"}
+            className={studioMode === "product-blend" ? "tool active" : "tool"}
+            onClick={() => switchStudioMode("product-blend")}
+          >
+            产品溶图
+          </button>
+          <button
+            role="tab"
+            aria-selected={studioMode === "image-upscale"}
+            className={studioMode === "image-upscale" ? "tool active" : "tool"}
+            onClick={() => switchStudioMode("image-upscale")}
+          >
+            图片放大
+          </button>
+        </div>
+        {showGenerationSettings && <span className="tool-divider" aria-hidden="true" />}
         <div className={showGenerationSettings ? "popover-anchor" : "mode-hidden"} data-floating-panel>
           <button
             className={panel === "model" ? "tool selected" : "tool"}
@@ -2447,18 +2458,17 @@ export default function Home() {
     <main className={sidebarOpen ? "app-shell" : "app-shell sidebar-closed"}>
       <aside className="sidebar">
         <div className="side-head">
-          <strong>开启创作</strong>
-          <button onClick={() => setSidebarOpen(false)}>◧</button>
+          <div className="brand-lockup">
+            <span className="brand-mark">
+              <img src="/xie-studio-logo.png" alt="" />
+            </span>
+            <strong>谢师傅工作室</strong>
+          </div>
+          <button className="side-collapse" aria-label="收起侧边栏" onClick={() => setSidebarOpen(false)}>◧</button>
         </div>
         <button className="new-chat" onClick={newChat}>
           <b>✎</b>新对话
         </button>
-        <div className="default-item">
-          <span>
-            <img src="/xie-studio-logo.png" alt="" />
-          </span>
-          谢师傅工作室
-        </div>
         <div className="recent-heading">
           <p className="recent-label">最近</p>
           {turns.some((turn) => !turn.favorite) && (

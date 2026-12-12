@@ -1,33 +1,412 @@
+/* =========================================================
+   Refined Studio Dark UI (Plan A: Restrained Flagship Polish)
+   ========================================================= */
+
+html,
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Subtle top ambient glow on the main stage */
+.stage {
+  background:
+    radial-gradient(58% 40% at 50% 0%, rgba(22, 199, 223, 0.055) 0%, rgba(22, 199, 223, 0.015) 45%, transparent 75%),
+    var(--bg);
+}
+
+.empty-state h1 {
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  margin-bottom: 34px;
+  background: linear-gradient(180deg, #ffffff 0%, #c8ced8 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Sidebar header refinement */
+.sidebar {
+  background: #121418;
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.side-head {
+  margin-bottom: 16px;
+  padding: 0 2px;
+}
+
+.brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brand-mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  flex: none;
+}
+
+.brand-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.brand-lockup strong {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #f3f5f8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.side-collapse {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  color: #8b929e;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.side-collapse:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: #f2f3f5;
+}
+
+.new-chat {
+  height: 42px;
+  margin-bottom: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.055);
+  font-size: 14px;
+  font-weight: 500;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.new-chat:hover {
+  background: rgba(255, 255, 255, 0.095);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.new-chat b {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 15px;
+}
+
+/* Composer card elevation & focus glow */
+.prompt-card {
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgba(27, 30, 36, 0.94) 0%, rgba(22, 25, 30, 0.96) 100%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 24px 64px rgba(0, 0, 0, 0.5);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.prompt-card:focus-within {
+  border-color: rgba(22, 199, 223, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 0 0 1px rgba(22, 199, 223, 0.12),
+    0 26px 70px rgba(0, 0, 0, 0.52);
+}
+
+.upload-tile {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  background: linear-gradient(180deg, #272b34 0%, #20242c 100%);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+  transition: transform 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.upload-tile:hover {
+  transform: rotate(-4deg) translateY(-1px);
+  border-color: rgba(22, 199, 223, 0.45);
+  color: #e5f9fc;
+}
+
+.prompt-top textarea {
+  font-size: 16px;
+  line-height: 1.6;
+  letter-spacing: 0.005em;
+}
+
+/* Segmented Mode Switcher vs Parameter Controls */
+.prompt-tools {
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.055);
+  gap: 8px;
+}
+
+.mode-segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 11px;
+  background: rgba(0, 0, 0, 0.32);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.mode-segmented .tool {
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #9ba2ae;
+  font-size: 13px;
+  font-weight: 500;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.mode-segmented .tool:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: #e5e8ee;
+}
+
+.mode-segmented .tool.active {
+  background: rgba(22, 199, 223, 0.14);
+  border-color: rgba(22, 199, 223, 0.32);
+  color: #5ce4f7;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+.tool-divider {
+  width: 1px;
+  height: 20px;
+  background: rgba(255, 255, 255, 0.1);
+  margin: 0 2px;
+  flex: none;
+}
+
+.prompt-tools > .popover-anchor > .tool,
+.prompt-tools > .tool {
+  height: 38px;
+  font-size: 13px;
+  border-radius: 10px;
+  border-color: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.035);
+  color: #d6dae2;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.prompt-tools > .popover-anchor > .tool:hover,
+.prompt-tools > .popover-anchor > .tool.selected,
+.prompt-tools > .tool:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+
+.send {
+  width: 40px;
+  height: 40px;
+  font-size: 20px;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.send:not(.stop):hover {
+  transform: translateY(-1px);
+}
+
+/* Light, borderless Studio Recipes Bar */
+.recipes-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 2px 10px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  overflow-x: auto;
+}
+
+.recipes-bar-minimal {
+  justify-content: flex-end;
+  padding: 0;
+  margin: -4px 0 4px;
+  border-bottom: none;
+}
+
+.recipes-bar-label {
+  font-size: 11px;
+  color: #7d8592;
+  white-space: nowrap;
+}
+
+.recipes-list {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.recipe-chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.055);
+  color: #dfe3ea;
+  overflow: hidden;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.recipe-chip:hover {
+  border-color: rgba(22, 199, 223, 0.35);
+  background: rgba(22, 199, 223, 0.1);
+}
+
+.recipe-chip-apply {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border: none;
+  background: transparent;
+  font-size: 12px;
+  color: inherit;
+  cursor: pointer;
+}
+
+.recipe-chip-apply small {
+  font-size: 10px;
+  color: #5ce4f7;
+  opacity: 0.85;
+}
+
+.recipe-chip-delete {
+  padding: 3px 7px 3px 2px;
+  border: none;
+  background: transparent;
+  font-size: 12px;
+  color: #88909e;
+  cursor: pointer;
+}
+
+.recipe-chip-delete:hover {
+  color: #fff;
+}
+
+.recipe-add-btn {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 12px;
+  color: #7c8391;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.recipe-add-btn:not(:disabled):hover {
+  color: #5ce4f7;
+  background: rgba(22, 199, 223, 0.1);
+  border-color: rgba(22, 199, 223, 0.25);
+}
+
+.recipe-add-btn:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
+.recipe-create-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.recipe-create-form input {
+  width: 176px;
+  padding: 4px 10px;
+  font-size: 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #121418;
+  color: #f2f3f5;
+  outline: none;
+}
+
+.recipe-create-form input:focus {
+  border-color: rgba(22, 199, 223, 0.5);
+}
+
+.recipe-create-form button {
+  padding: 4px 10px;
+  font-size: 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: #d7dce4;
+  cursor: pointer;
+}
+
+.recipe-create-form .recipe-confirm-btn {
+  background: rgba(22, 199, 223, 0.18);
+  border-color: rgba(22, 199, 223, 0.4);
+  color: #5ce4f7;
+}
+
 /* Quick action bar under each generated image */
 .result-quick-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-start;
   gap: 4px;
   margin-top: 6px;
 }
 
 .result-quick-bar button {
-  padding: 2px 7px;
+  padding: 2px 6px;
   font-size: 11px;
-  line-height: 1.5;
+  line-height: 1.45;
   border-radius: 6px;
-  border: 1px solid rgba(128, 128, 128, 0.25);
-  background: rgba(128, 128, 128, 0.08);
-  color: inherit;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.04);
+  color: #c9cfd8;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .result-quick-bar button:hover {
-  background: rgba(128, 128, 128, 0.18);
-  border-color: rgba(128, 128, 128, 0.45);
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #fff;
 }
 
 .result-handoff-group {
   display: inline-flex;
-  gap: 3px;
-  margin-left: auto;
+  gap: 4px;
+}
+
+.result-handoff-group button:hover {
+  border-color: rgba(22, 199, 223, 0.4);
+  color: #5ce4f7;
 }
 
 .result-quick-toast {
@@ -35,17 +414,18 @@
   top: 10px;
   left: 50%;
   transform: translateX(-50%);
-  padding: 4px 10px;
+  padding: 4px 11px;
   border-radius: 999px;
-  background: rgba(17, 24, 39, 0.86);
-  color: #fff;
+  background: rgba(13, 15, 19, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f3f5f8;
   font-size: 12px;
   pointer-events: none;
   z-index: 4;
   white-space: nowrap;
 }
 
-/* Enhanced Image Comparison Dialog */
+/* Enhanced Image Comparison Dialog (Dark Theme Aligned) */
 .comparison-dialog-enhanced {
   width: min(94vw, 1360px);
   max-width: 94vw;
@@ -54,6 +434,11 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  background: #15171c;
+  color: #f2f3f5;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.7);
 }
 
 .comparison-toolbar {
@@ -62,7 +447,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 12px 16px;
-  border-bottom: 1px solid rgba(128, 128, 128, 0.2);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   flex-wrap: wrap;
 }
 
@@ -76,46 +461,48 @@
 
 .comparison-mode-tabs {
   display: inline-flex;
-  border-radius: 8px;
+  border-radius: 9px;
   padding: 2px;
-  background: rgba(128, 128, 128, 0.12);
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.07);
 }
 
 .comparison-mode-tabs button {
-  padding: 4px 10px;
+  padding: 4px 11px;
   font-size: 12px;
   border: none;
-  border-radius: 6px;
+  border-radius: 7px;
   background: transparent;
-  color: inherit;
+  color: #9ba2ae;
   cursor: pointer;
 }
 
 .comparison-mode-tabs button.active {
-  background: #111827;
-  color: #fff;
+  background: rgba(22, 199, 223, 0.18);
+  color: #5ce4f7;
 }
 
 .comparison-hint {
   font-size: 12px;
-  opacity: 0.65;
+  color: #848b98;
 }
 
 .comparison-zoom-controls {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  border: 1px solid rgba(128, 128, 128, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
   overflow: hidden;
 }
 
 .comparison-zoom-controls button {
-  padding: 3px 8px;
+  padding: 4px 9px;
   font-size: 12px;
   border: none;
   background: transparent;
-  color: inherit;
+  color: #e5e8ee;
   cursor: pointer;
 }
 
@@ -139,7 +526,8 @@
   height: min(68vh, 720px);
   overflow: hidden;
   border-radius: 10px;
-  background: #111317;
+  background: #0c0e11;
+  border: 1px solid rgba(255, 255, 255, 0.06);
   user-select: none;
   touch-action: none;
 }
@@ -180,14 +568,14 @@
   width: 34px;
   height: 34px;
   border-radius: 999px;
-  background: rgba(17, 24, 39, 0.88);
-  color: #fff;
-  border: 2px solid #fff;
+  background: rgba(15, 18, 24, 0.92);
+  color: #5ce4f7;
+  border: 2px solid rgba(255, 255, 255, 0.9);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 14px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
 }
 
 .comparison-badge {
@@ -195,8 +583,9 @@
   top: 12px;
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(17, 24, 39, 0.78);
-  color: #fff;
+  background: rgba(13, 15, 19, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #f2f3f5;
   font-size: 12px;
   pointer-events: none;
   z-index: 4;
@@ -225,7 +614,7 @@
 }
 
 .comparison-slider-captions span {
-  opacity: 0.75;
+  color: #98a0ad;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -242,7 +631,8 @@
   height: min(62vh, 660px);
   overflow: hidden;
   border-radius: 8px;
-  background: #111317;
+  background: #0c0e11;
+  border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .comparison-cell-viewport img {
@@ -252,118 +642,11 @@
   transform-origin: center center;
 }
 
-/* Studio Recipes Bar */
-.recipes-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
-  margin-bottom: 6px;
-  border-radius: 10px;
-  background: rgba(128, 128, 128, 0.06);
-  border: 1px solid rgba(128, 128, 128, 0.14);
-  overflow-x: auto;
-}
-
-.recipes-bar-label {
-  font-size: 11px;
-  opacity: 0.65;
-  white-space: nowrap;
-}
-
-.recipes-list {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.recipe-chip {
-  display: inline-flex;
-  align-items: center;
-  border-radius: 999px;
-  border: 1px solid rgba(128, 128, 128, 0.25);
-  background: rgba(255, 255, 255, 0.65);
-  overflow: hidden;
-}
-
-.recipe-chip-apply {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 8px;
-  border: none;
-  background: transparent;
-  font-size: 12px;
-  color: inherit;
-  cursor: pointer;
-}
-
-.recipe-chip-apply small {
-  font-size: 10px;
-  opacity: 0.6;
-}
-
-.recipe-chip-delete {
-  padding: 3px 6px 3px 2px;
-  border: none;
-  background: transparent;
-  font-size: 12px;
-  opacity: 0.55;
-  cursor: pointer;
-  color: inherit;
-}
-
-.recipe-chip-delete:hover {
-  opacity: 1;
-}
-
-.recipe-add-btn {
-  padding: 3px 9px;
-  border-radius: 999px;
-  border: 1px dashed rgba(128, 128, 128, 0.4);
-  background: transparent;
-  font-size: 12px;
-  color: inherit;
-  cursor: pointer;
-}
-
-.recipe-add-btn:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.recipe-create-form {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.recipe-create-form input {
-  width: 160px;
-  padding: 3px 8px;
-  font-size: 12px;
-  border-radius: 6px;
-  border: 1px solid rgba(128, 128, 128, 0.35);
-  background: #fff;
-  color: #111;
-}
-
-.recipe-create-form button {
-  padding: 3px 8px;
-  font-size: 12px;
-  border-radius: 6px;
-  border: 1px solid rgba(128, 128, 128, 0.3);
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-}
-
 /* Settings: Notification toggle & Storage cleanup */
 .settings-extra-divider {
-  margin: 10px 0;
+  margin: 12px 0;
   border: none;
-  border-top: 1px solid rgba(128, 128, 128, 0.18);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .notify-toggle-row {
@@ -372,13 +655,22 @@
   justify-content: space-between;
   gap: 10px;
   font-size: 12px;
+  color: #d6dae2;
 }
 
 .notify-toggle-row label {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
+  margin-top: 0;
   cursor: pointer;
+  color: #d6dae2;
+}
+
+.notify-toggle-row input[type="checkbox"] {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--cyan);
 }
 
 .storage-cleanup-section {
@@ -392,22 +684,28 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  color: #e6e9ef;
 }
 
 .storage-cleanup-head button,
 .storage-cleanup-actions button {
-  padding: 3px 8px;
+  padding: 3px 9px;
   font-size: 11px;
-  border-radius: 6px;
-  border: 1px solid rgba(128, 128, 128, 0.3);
-  background: transparent;
-  color: inherit;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: #d6dae2;
   cursor: pointer;
+}
+
+.storage-cleanup-head button:hover,
+.storage-cleanup-actions button:hover {
+  background: rgba(255, 255, 255, 0.1);
 }
 
 .storage-cleanup-meta {
   margin: 0;
-  opacity: 0.78;
+  color: #8f96a3;
   font-size: 11px;
 }
 
@@ -418,13 +716,13 @@
 }
 
 .storage-danger-btn {
-  background: #dc2626 !important;
-  border-color: #dc2626 !important;
+  background: rgba(220, 38, 38, 0.85) !important;
+  border-color: rgba(248, 113, 113, 0.5) !important;
   color: #fff !important;
 }
 
 .storage-cleanup-notice {
   margin: 0;
   font-size: 11px;
-  color: #15803d;
+  color: #4ade80;
 }
