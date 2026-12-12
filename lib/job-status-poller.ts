@@ -13,7 +13,7 @@ export type JobStatusSnapshot = {
 type WaitForJobStatusOptions = {
   read: () => Promise<JobStatusSnapshot>;
   sleep: () => Promise<void>;
-  onProgress?: (images: string[]) => void;
+  onProgress?: (images: string[], references?: unknown[]) => void;
   tolerateMissingReads?: number;
   transientRetryLimit?: number;
 };
@@ -52,7 +52,7 @@ export async function waitForJobStatus({
     }
     missingReads = 0;
     latest = snapshot;
-    onProgress(snapshot.images || []);
+    onProgress(snapshot.images || [], snapshot.references);
     if (snapshot.status !== "running")
       return snapshot;
     await sleep();

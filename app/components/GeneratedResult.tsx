@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 
-export default function GeneratedResult({ src, alt, downloadName, onOpen, onUseReference, statusLabel }: {
+export default function GeneratedResult({ src, alt, downloadName, onOpen, onUseReference, statusLabel, priority = false, compared, onCompare }: {
+  priority?: boolean; compared?: boolean; onCompare?: () => void;
   src: string; alt: string; downloadName: string; onOpen: () => void; onUseReference?: () => void; statusLabel?: string;
 }) {
   const frame = useRef<HTMLDivElement>(null);
@@ -14,16 +15,18 @@ export default function GeneratedResult({ src, alt, downloadName, onOpen, onUseR
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
+    if (priority) { setVisible(true); return; }
     if (!frame.current) return;
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) { setVisible(true); observer.disconnect(); }
     }, { rootMargin: "300px" });
     observer.observe(frame.current);
     return () => observer.disconnect();
-  }, []);
+  }, [priority]);
 
+  const shouldLoad = priority || visible;
   useEffect(() => {
-    if (!visible) return;
+    if (!shouldLoad) return;
     const controller = new AbortController();
     let objectUrl: string | undefined;
     let active = true;
@@ -63,7 +66,7 @@ export default function GeneratedResult({ src, alt, downloadName, onOpen, onUseR
       clearTimeout(timer.current);
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [src, visible, attempt]);
+  }, [src, shouldLoad, attempt]);
 
   return (
     <figure className="generated-result">
@@ -82,7 +85,7 @@ export default function GeneratedResult({ src, alt, downloadName, onOpen, onUseR
           <button type="button" onClick={(event) => { event.stopPropagation(); setAttempt((value) => value + 1); }}>重新加载</button>
         </div>}
         {(state === "idle" || state === "loading") && <div className="result-load-message" aria-live="polite">
-          {state === "idle" ? "图片待加载" : "图片加载中…"}
+          {state === "idle" && !priority ? "图片待加载" : "图片加载中…"}
         </div>}
         {statusLabel && <b className="result-status-label">{statusLabel}</b>}
         {onUseReference && (
@@ -91,10 +94,17 @@ export default function GeneratedResult({ src, alt, downloadName, onOpen, onUseR
             onUseReference();
           }}>用作参考</button>
         )}
+        {onCompare && (
+          <button type="button" className="result-compare" aria-pressed={compared}
+            aria-label={`对比${alt}`} onClick={(event) => {
+              event.stopPropagation();
+              onCompare();
+            }}>{compared ? "已选对比" : "加入对比"}</button>
+        )}
         <a href={src} download={downloadName} onClick={(event) => event.stopPropagation()}>下载</a>
       </div>
       <figcaption>{state === "error" ? "可重试加载，或点击查看原图" : dimensions
-        ? `${dimensions.width} × ${dimensions.height} px` : state === "idle" ? "滚动到此处加载" : "加载预览中…"}</figcaption>
+        ? `${dimensions.width} × ${dimensions.height} px` : state === "idle" && !priority ? "滚动到此处加载" : "加载预览中…"}</figcaption>
     </figure>
   );
 }

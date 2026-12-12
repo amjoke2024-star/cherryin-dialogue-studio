@@ -9,6 +9,13 @@ import {
 } from "react";
 import "./model-grid.css";
 import "./product-blend.css";
+import {
+  markDraftImagesCleared,
+  readDraftImages,
+  saveDraftImages,
+  studioDraftClearKey,
+  studioDraftFormKey,
+} from "../lib/studio-draft";
 import { matchesStudioHistory, retainStudioHistory } from "../lib/studio-history";
 import GeneratedResult from "./components/GeneratedResult";
 import TextEditWorkspace from "./components/TextEditWorkspace";
@@ -20,6 +27,7 @@ import {
   generationTiming,
   partialGenerationMessage,
   missingImageCount,
+  normalizeStudioMode,
   supportsMultipleImages,
   type StudioMode,
 } from "../lib/job-lifecycle";
@@ -73,6 +81,25 @@ import {
 } from "../lib/adaptive-resolution";
 
 type Attachment = { name: string; data: string; transient?: boolean; role?: "mask" };
+type StudioDraftForm = {
+  prompt: string;
+  apiSource: ApiSource;
+  model: string;
+  ratioName: string;
+  resolution: string;
+  quality: string;
+  count: number;
+  mode: StudioMode;
+  productBlendPrompt: string;
+};
+type StudioDraftImages = {
+  attachments: Attachment[];
+  textEditImage: Attachment | null;
+  textRegions: TextRegion[];
+  productBlendImage: Attachment | null;
+  productBlendBox: NormalizedBox | null;
+};
+
 type TextEditState = { sourceImage: Attachment; regions: TextRegion[] };
 type Turn = {
   id: string;
@@ -358,6 +385,12 @@ function imageDimensions(source: string) {
   });
 }
 
+const recentTimeFormat = new Intl.DateTimeFormat("zh-CN", {
+  month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit",
+});
+
+type ComparisonImage = { turnId: string; index: number };
+
 export default function Home() {
   const [studioMode, setStudioMode] = useState<StudioMode>("generate");
   const [apiKey, setApiKey] = useState("");
@@ -372,6 +405,8 @@ export default function Home() {
     apiProviderModels("goapi"),
   );
   const [prompt, setPrompt] = useState("");
+  const [draftReady, setDraftReady] = useState(false);
+  const [draftSaveError, setDraftSaveError] = useState(false);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [textEditImage, setTextEditImage] = useState<Attachment | null>(null);
   const [textRegions, setTextRegions] = useState<TextRegion[]>([]);
@@ -414,6 +449,13 @@ export default function Home() {
     turnId: string;
     index: number;
   } | null>(null);
+  const [comparison, setComparison] = useState<ComparisonImage[]>([]);
+  const [comparisonOpen, setComparisonOpen] = useState(false);
+  const comparisonDialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = comparisonDialog.current;
+    if (comparisonOpen && dialog && !dialog.open) dialog.showModal();
+  }, [comparisonOpen]);
   const [referencePreview, setReferencePreview] = useState<{
     references: Attachment[];
     index: number;
@@ -555,6 +597,39 @@ export default function Home() {
     } else {
       setModel(preferredModelFor("cherryin", fallbackModels));
     }
+    try {
+      const draft = JSON.parse(localStorage.getItem(studioDraftFormKey) || "null") as Partial<StudioDraftForm> | null;
+      if (draft) {
+        if (typeof draft.prompt === "string") setPrompt(draft.prompt);
+        if (draft.apiSource === restoredSource && typeof draft.model === "string" && draft.model)
+          setModel(draft.model);
+        const ratio = ratios.find((item) => item.name === draft.ratioName);
+        if (ratio) {
+          setRatioName(ratio.name);
+          setSize(ratio.value);
+        }
+        if (["1K", "2K", "4K", "自适应"].includes(draft.resolution || "") &&
+            (draft.resolution !== "自适应" || restoredSource === "apilio") &&
+            (draft.resolution !== "4K" || restoredSource !== "bfl"))
+          setResolution(draft.resolution!);
+        if (["low", "medium", "high"].includes(draft.quality || "")) setQuality(draft.quality!);
+        if (typeof draft.count === "number" && Number.isInteger(draft.count) && draft.count >= 1 && draft.count <= 4)
+          setCount(draft.count);
+        setStudioMode(normalizeStudioMode(draft.mode));
+        if (typeof draft.productBlendPrompt === "string") setProductBlendPrompt(draft.productBlendPrompt);
+      }
+    } catch {}
+    void readDraftImages<StudioDraftImages>().then((draft) => {
+      const clear = localStorage.getItem(studioDraftClearKey);
+      if (!draft || clear?.startsWith("all:")) return;
+      setAttachments(clear?.startsWith("attachments:") ? [] : draft.attachments || []);
+      setTextEditImage(draft.textEditImage || null);
+      setTextRegions(draft.textRegions || []);
+      setActiveTextRegion(draft.textRegions?.[0]?.id || null);
+      setProductBlendImage(draft.productBlendImage || null);
+      setProductBlendBox(draft.productBlendBox || null);
+    }).catch(() => setDraftSaveError(true)).finally(() => setDraftReady(true));
+
     void (async () => {
       let localHistory: Turn[] = [];
       try {
@@ -600,6 +675,31 @@ export default function Home() {
       clearSavedWork();
     }
   }, []);
+  useLayoutEffect(() => {
+    if (!draftReady) return;
+    const form: StudioDraftForm = {
+      prompt, apiSource, model, ratioName, resolution, quality, count,
+      mode: studioMode, productBlendPrompt,
+    };
+    try {
+      localStorage.setItem(studioDraftFormKey, JSON.stringify(form));
+    } catch {
+      setDraftSaveError(true);
+    }
+  }, [draftReady, prompt, apiSource, model, ratioName, resolution, quality, count, studioMode, productBlendPrompt]);
+
+  useLayoutEffect(() => {
+    if (!draftReady) return;
+    let clear: string | null = null;
+    try { clear = localStorage.getItem(studioDraftClearKey); } catch {}
+    void saveDraftImages<StudioDraftImages>({
+      attachments, textEditImage, textRegions, productBlendImage, productBlendBox,
+    }).then(() => {
+      if (clear && localStorage.getItem(studioDraftClearKey) === clear)
+        localStorage.removeItem(studioDraftClearKey);
+    }).catch(() => setDraftSaveError(true));
+  }, [draftReady, attachments, textEditImage, textRegions, productBlendImage, productBlendBox]);
+
   useEffect(() => {
     const modelRequest = modelRequestGateRef.current.begin(apiSource);
     if (apiSource === "bfl") {
@@ -620,7 +720,7 @@ export default function Home() {
         ? goapiApiKey
         : apiKey;
     setModelOptions(providerModels);
-    if (!providerModels.some((item) => item.id === model))
+    if (!providerKey.trim() && !providerModels.some((item) => item.id === model))
       setModel(preferredModelFor(apiSource, providerModels));
     if (!providerKey.trim()) return;
     const timer = window.setTimeout(async () => {
@@ -653,10 +753,9 @@ export default function Home() {
           const upscaleDefault = apiSource === "apilio" && studioMode === "image-upscale"
             ? preferredImageUpscaleModel(nextModelOptions)
             : "";
-          if (upscaleDefault)
-            setModel(upscaleDefault);
-          else if (!nextModelOptions.some((item) => item.id === model))
-            setModel(preferredModelFor(apiSource, nextModelOptions));
+          setModel((current) => nextModelOptions.some((item) => item.id === current)
+            ? current
+            : upscaleDefault || preferredModelFor(apiSource, nextModelOptions));
         }
       } catch {}
     }, 450);
@@ -802,6 +901,30 @@ export default function Home() {
   const latestTurns = [...turns].reverse().filter((turn) =>
     (!favoritesOnly || turn.favorite) && matchesStudioHistory(turn, historyQuery),
   );
+  const priorityTurnIds = new Set(turns.slice(-2).map((turn) => turn.id));
+  const comparisonImages = comparison.flatMap(({ turnId, index }) => {
+    const turn = turns.find((item) => item.id === turnId);
+    return turn?.images[index] ? [{ turn, index, src: turn.images[index] }] : [];
+  });
+  const hasTextEdits = hasPendingReplacement(textRegions);
+  const showGenerationSettings = studioMode !== "text-edit" || hasTextEdits;
+  const showGenerationPrice = showGenerationSettings && !recognizingText;
+  const textEditAction = !textEditImage ? "上传图片"
+    : recognizingText ? "识别中…"
+    : hasTextEdits ? "生成改字"
+    : !textRegions.length ? "识别文字" : "填写替换文字";
+  function toggleComparison(turnId: string, index: number) {
+    const selected = comparisonImages.map(({ turn, index }) => ({ turnId: turn.id, index }));
+    const exists = selected.some((item) => item.turnId === turnId && item.index === index);
+    if (exists) {
+      setComparison(selected.filter((item) => item.turnId !== turnId || item.index !== index));
+      return;
+    }
+    const next = [...selected.slice(-1), { turnId, index }];
+    setComparison(next);
+    if (next.length === 2) setComparisonOpen(true);
+  }
+
   const estimateModelId = (studioMode === "text-edit" || studioMode === "product-blend") && !isGptImage2(model)
     ? initialDefaultModels[apiSource === "bfl" ? "cherryin" : apiSource]
     : model;
@@ -885,21 +1008,6 @@ export default function Home() {
       [apiSource]: nextSourceVendors,
     });
   }
-  function insertTextQuotes() {
-    const input = promptInput.current;
-    const start = input?.selectionStart ?? prompt.length;
-    const end = input?.selectionEnd ?? start;
-    const selected = prompt.slice(start, end);
-    const next = `${prompt.slice(0, start)}“${selected}”${prompt.slice(end)}`;
-    setPrompt(next);
-    window.requestAnimationFrame(() => {
-      if (!input) return;
-      const caretStart = start + 1;
-      const caretEnd = selected ? caretStart + selected.length : caretStart;
-      input.focus();
-      input.setSelectionRange(caretStart, caretEnd);
-    });
-  }
   function insertReferenceMention(index: number) {
     const input = promptInput.current;
     const start = input?.selectionStart ?? prompt.length;
@@ -925,6 +1033,8 @@ export default function Home() {
     window.open(apiProvider(source).balanceURL, "_blank", "noopener,noreferrer");
   }
   function newChat() {
+    if (!draftReady) return;
+    markDraftImagesCleared("all");
     setPrompt("");
     setAttachments([]);
     setTextEditImage(null);
@@ -969,7 +1079,10 @@ export default function Home() {
     setError("");
     if (next === "text-edit") {
       const source = preferredTextEditSource(textEditImage, attachments);
-      if (source && !textEditImage) void recognizeTextEditSource(source);
+      if (source && !textEditImage) {
+        setTextEditImage(source);
+        setTextEditWorkspaceExpanded(true);
+      }
     }
     if (next === "product-blend") {
       const source = productBlendImage || attachments[0] || textEditImage;
@@ -1024,8 +1137,15 @@ export default function Home() {
   }
 
   async function setTextEditSource(file: File) {
+    const requestId = ++ocrRequestRef.current;
+    setRecognizingText(false);
     const image = { name: file.name, data: await readFile(file) };
-    await recognizeTextEditSource(image);
+    if (ocrRequestRef.current !== requestId) return;
+    setTextEditImage(image);
+    setTextEditWorkspaceExpanded(true);
+    setTextRegions([]);
+    setActiveTextRegion(null);
+    setError("");
   }
   async function setProductBlendSource(file: File) {
     setProductBlendImage({ name: file.name, data: await readFile(file) });
@@ -1104,6 +1224,7 @@ export default function Home() {
     setError("");
   }
   function useResultAsReference(image: string, index: number) {
+    if (!draftReady) return;
     if (attachments.length >= 5 && !attachments.some((attachment) => attachment.data === image)) {
       setError("最多添加 5 张参考图，请先移除一张。");
       return;
@@ -1203,6 +1324,38 @@ export default function Home() {
       }),
   );
   const supplementRequestsRef = useRef(new Set<string>());
+
+  function editSubmittedJob(job: GenerationJob) {
+    if (!draftReady) return;
+    const source = job.apiSource || sourceForModel(job.modelId);
+    if ((prompt.trim() || attachments.length || textEditImage || productBlendImage) &&
+        !window.confirm("用这条任务的内容替换当前草稿？原任务会继续运行。")) return;
+    if (source !== apiSource) selectApiSource(source);
+    setStudioMode(normalizeStudioMode(job.mode));
+    if (job.modelId) setModel(job.modelId);
+    const ratio = ratios.find((item) => item.name === job.ratioName) || ratios[0];
+    setRatioName(ratio.name);
+    setSize(ratio.value);
+    if (job.resolution) setResolution(job.resolution);
+    setQuality(job.quality || "medium");
+    setCount(job.count || 1);
+    setPrompt(job.prompt);
+    setAttachments(persistentTextEditReferences(job.attachments || []));
+    ocrRequestRef.current += 1;
+    setRecognizingText(false);
+    setOcrProgress(0);
+    setTextEditImage(job.textEdit?.sourceImage.data ? job.textEdit.sourceImage : null);
+    setTextRegions(job.textEdit?.regions || []);
+    setActiveTextRegion(job.textEdit?.regions[0]?.id || null);
+    setTextEditWorkspaceExpanded(true);
+    setProductBlendImage(job.productBlend?.sourceImage.data ? job.productBlend.sourceImage : null);
+    setProductBlendBox(job.productBlend?.productBox || null);
+    setProductBlendPrompt(job.productBlend?.additionalPrompt || "");
+    setProductBlendWorkspaceExpanded(true);
+    setPanel(null);
+    setError(job.referencesOmitted ? "原参考图暂未取回，可手动补上后再发送。" : "");
+    window.requestAnimationFrame(() => promptInput.current?.focus({ preventScroll: true }));
+  }
 
   async function supplementImages(turn: Turn) {
     const current = turnsRef.current.find((item) => item.id === turn.id);
@@ -1428,6 +1581,7 @@ export default function Home() {
     }
     if (!repeat) {
       if (studioMode === "generate") {
+        markDraftImagesCleared("attachments");
         setPrompt("");
         setAttachments([]);
       }
@@ -1461,13 +1615,29 @@ export default function Home() {
       setActiveGenerations((current) => current.map((active) =>
         active.job.queueId === queueId ? update(active) : active,
       ));
-    const onProgress = (images: string[]) => {
+    const onProgress = (images: string[], references?: unknown[]) => {
       const received = activeJob.receivedImages || [];
-      if (images.length < received.length || (received.length === images.length &&
-          received.every((image, index) => image === images[index]))) return;
-      activeJob = { ...activeJob, receivedImages: images };
+      const imagesChanged = images.length >= received.length &&
+        (images.length !== received.length || received.some((image, index) => image !== images[index]));
+      const previous = persistentTextEditReferences(activeJob.attachments || []);
+      const archived = references as Attachment[] | undefined;
+      const referencesChanged = Boolean(archived?.length &&
+        (activeJob.referencesOmitted || archived.length !== previous.length ||
+         archived.some((reference, index) => reference.data !== previous[index]?.data)));
+      if (!imagesChanged && !referencesChanged) return;
+      activeJob = { ...activeJob, receivedImages: imagesChanged ? images : received };
+      if (archived?.length && referencesChanged) {
+        activeJob = {
+          ...activeJob,
+          attachments: archived,
+          referencesOmitted: false,
+          textEdit: activeJob.textEdit && { ...activeJob.textEdit, sourceImage: archived[0] },
+          productBlend: activeJob.productBlend && { ...activeJob.productBlend, sourceImage: archived[0] },
+        };
+      }
       saveActiveJob();
-      updateGeneration((active) => ({ ...active, images }));
+      const updated = activeJob;
+      updateGeneration((active) => ({ ...active, job: updated, images: updated.receivedImages || [] }));
     };
     let keepForRecovery = true;
     const pause = (issue: string) => updateGeneration((active) => ({ ...active, issue }));
@@ -1611,6 +1781,7 @@ export default function Home() {
   const composer = (
     <div
       ref={composerRef}
+      inert={!draftReady}
       className={dragActive ? "prompt-card dragging-files" : "prompt-card"}
       onDragEnter={(event) => {
         event.preventDefault();
@@ -1644,6 +1815,7 @@ export default function Home() {
               ? "upload-tile has-image"
               : "upload-tile"
           }
+          aria-label={studioMode === "text-edit" && textEditImage ? "更换改字图片" : studioMode === "generate" ? "上传参考图" : "上传图片"}
           onClick={() => fileInput.current?.click()}
         >
           {studioMode === "text-edit" && textEditImage ? (
@@ -1697,7 +1869,15 @@ export default function Home() {
         ) : studioMode === "text-edit" ? (
           <div className="text-edit-intro">
             <strong>{textEditImage ? textEditWorkspaceExpanded ? "选择图片中的文字" : "图片改字任务已提交" : "上传一张需要改字的图片"}</strong>
-            <span>{textEditImage ? textEditWorkspaceExpanded ? "识别在本机完成。点击文字框后，只需填写改成什么。" : "编辑内容已收起，可在下方查看当前任务进度。" : "程序会在本机识别文字，不消耗 Image 2 额度。"}</span>
+            <span>{!textEditImage
+              ? "程序会在本机识别文字，不消耗 Image 2 额度。"
+              : !textEditWorkspaceExpanded
+                ? "编辑内容已收起，可在下方查看当前任务进度。"
+                : recognizingText
+                  ? "正在本机识别文字。"
+                  : textRegions.length
+                    ? "选择文字框，填写替换内容后即可生成。"
+                    : "点击「识别文字」，或直接在图上框选要修改的文字。"}</span>
             {textEditImage && !textEditWorkspaceExpanded && (
               <button
                 type="button"
@@ -1772,7 +1952,6 @@ export default function Home() {
           image={productBlendImage}
           box={productBlendBox}
           additionalPrompt={productBlendPrompt}
-          busy={activeGenerations.some(({ issue }) => !issue)}
           onBoxChange={setProductBlendBox}
           onAdditionalPromptChange={setProductBlendPrompt}
           onBack={resetProductBlendDraft}
@@ -1804,7 +1983,7 @@ export default function Home() {
         >
           图片放大
         </button>
-        <div className="popover-anchor" data-floating-panel>
+        <div className={showGenerationSettings ? "popover-anchor" : "mode-hidden"} data-floating-panel>
           <button
             className={panel === "model" ? "tool selected" : "tool"}
             onClick={openModelPanel}
@@ -1898,31 +2077,37 @@ export default function Home() {
             </div>
           )}
         </div>
-        <div className="popover-anchor" data-floating-panel>
+        <div className={showGenerationSettings ? "popover-anchor" : "mode-hidden"} data-floating-panel>
           <button
+            aria-expanded={panel === "format"}
             className={panel === "format" ? "tool selected" : "tool"}
             onClick={() => setPanel(panel === "format" ? null : "format")}
           >
-            {ratioName} <span>|</span> {selectedResolution} <span>|</span> {supportsMultipleImages(studioMode) ? count : 1}
+            {studioMode !== "image-upscale" && `${studioMode === "product-blend" || ratioName === "智能" ? "自动比例" : ratioName} · `}
+            {selectedResolution} · {supportsMultipleImages(studioMode) ? count : 1} 张
+            {studioMode !== "image-upscale" && quality === "high" && " · 高质量"}
           </button>
           {panel === "format" && (
             <div className="popover format-popover">
-              <p>选择比例</p>
-              <div className="ratio-grid">
-                {(studioMode === "image-upscale" ? ratios.slice(0, 1) : ratios).map((item) => (
-                  <button
-                    key={`${item.name}-${item.value}`}
-                    className={ratioName === item.name ? "chosen" : ""}
-                    onClick={() => {
-                      setRatioName(item.name);
-                      setSize(item.value);
-                    }}
-                  >
-                    <i className={item.shape} />
-                    <span>{item.name}</span>
-                  </button>
-                ))}
-              </div>
+              {studioMode !== "image-upscale" && studioMode !== "product-blend" && <>
+                <p>选择比例</p>
+                <div className="ratio-grid">
+                  {ratios.map((item) => (
+                    <button
+                      key={`${item.name}-${item.value}`}
+                      className={ratioName === item.name ? "chosen" : ""}
+                      onClick={() => {
+                        setRatioName(item.name);
+                        setSize(item.value);
+                      }}
+                    >
+                      <i className={item.shape} />
+                      <span>{item.name === "智能" ? "自动" : item.name}</span>
+                    </button>
+                  ))}
+                </div>
+                <div className="format-hint">自动比例跟随第一张参考图，无参考图时使用 1:1。</div>
+              </>}
               <p>选择分辨率</p>
               <div className="segments resolution-segments">
                 {availableResolutions(apiSource, studioMode === "image-upscale").map((value) => (
@@ -1985,16 +2170,6 @@ export default function Home() {
             </div>
           )}
         </div>
-        <div className={studioMode !== "generate" ? "tooltip-anchor mode-hidden" : "tooltip-anchor"}>
-          <button
-            className="tool icon-tool"
-            aria-label="文字效果增强"
-            onClick={insertTextQuotes}
-          >
-            T‚
-          </button>
-          <span className="tool-tooltip">文字效果增强</span>
-        </div>
         <div className={studioMode !== "generate" ? "popover-anchor mode-hidden" : "popover-anchor"} data-floating-panel>
           <button
             className={
@@ -2043,9 +2218,10 @@ export default function Home() {
           )}
         </div>
         <span className="tool-spacer" />
-        {estimatedUnitPrice !== undefined && (
+        {showGenerationPrice && estimatedUnitPrice !== undefined && (
           <span className="generation-estimate" title="按渠道公布的固定单价估算，以实际扣费为准">
-            ¥{formatEstimate(estimatedUnitPrice)}/张 × {estimatedCount} · {estimateModel?.estimatedPricingGroup ? "默认组" : ""}预计 ¥{formatEstimate(estimatedUnitPrice * estimatedCount)}
+            <span>¥{formatEstimate(estimatedUnitPrice)}/张 × {estimatedCount}</span>
+            <span>{estimateModel?.estimatedPricingGroup ? "默认组" : ""}预计 ¥{formatEstimate(estimatedUnitPrice * estimatedCount)}</span>
           </span>
         )}
         {busy && (
@@ -2065,16 +2241,34 @@ export default function Home() {
             {activeGenerations.length} 个任务
           </button>
         )}
-        <button
-          className="send"
-          disabled={(studioMode === "text-edit" && (recognizingText || !textEditImage || !hasPendingReplacement(textRegions))) || (studioMode === "product-blend" && (!productBlendImage || !isValidProductBox(productBlendBox))) || (studioMode === "image-upscale" && !attachments[0])}
-          aria-label={studioMode === "text-edit" ? "开始改字" : studioMode === "product-blend" ? "开始溶图" : studioMode === "image-upscale" ? "开始放大" : "开始生成"}
-          onClick={() => void send()}
-        >
-          <span aria-hidden>↑</span>
-        </button>
+        {studioMode === "text-edit" ? (
+          <button
+            className="send send-text-action"
+            disabled={recognizingText || (textRegions.length > 0 && !hasTextEdits)}
+            onClick={() => {
+              if (hasTextEdits) void send();
+              else if (textEditImage) void recognizeTextEditSource(textEditImage);
+              else fileInput.current?.click();
+            }}
+          >
+            {textEditAction}
+          </button>
+        ) : (
+          <button
+            className="send"
+            disabled={(studioMode === "product-blend" && (!productBlendImage || !isValidProductBox(productBlendBox))) || (studioMode === "image-upscale" && !attachments[0])}
+            aria-label={studioMode === "product-blend" ? "开始溶图" : studioMode === "image-upscale" ? "开始放大" : "开始生成"}
+            onClick={() => void send()}
+          >
+            <span aria-hidden>↑</span>
+          </button>
+        )}
       </div>
-      {error && <div className="inline-error">{error}</div>}
+      {(error || draftSaveError) && (
+        <div className="inline-error" role="status">
+          {error || "浏览器存储不可用，草稿可能未保存。"}
+        </div>
+      )}
       <input
         ref={fileInput}
         hidden
@@ -2120,10 +2314,11 @@ export default function Home() {
         </div>
         <nav aria-label="最近记录" onScroll={() => setRecentMenu(null)}>
           {turns.length > 0 && !latestTurns.length && <p className="recent-empty">没有匹配的记录</p>}
-          {latestTurns.map((turn) => (
+          {latestTurns.map((turn, index) => (
             <div className="recent-item" key={turn.id}>
               <button
                 className="recent-main"
+                title={turn.prompt}
                 onClick={() => {
                   setPrompt(turn.prompt);
                   document
@@ -2132,11 +2327,14 @@ export default function Home() {
                 }}
               >
                 {turn.images[0] ? (
-                  <img src={turn.images[0].replace(/^\/generated\//, "/api/image-preview/")} alt="" loading="lazy" decoding="async" />
+                  <img src={turn.images[0].replace(/^\/generated\//, "/api/image-preview/")} alt="" loading={index < 4 ? "eager" : "lazy"} decoding="async" />
                 ) : (
                   <i>✦</i>
                 )}
-                <span>{turn.prompt}</span>
+                <span className="recent-copy">
+                  <span className="recent-prompt">{turn.prompt}</span>
+                  <small>{recentTimeFormat.format(turn.createdAt)} · {turn.images.length} 张</small>
+                </span>
                 {turn.favorite && <small className="recent-star" aria-label="已收藏">★</small>}
               </button>
               <div className="recent-menu-anchor" data-recent-menu>
@@ -2329,6 +2527,7 @@ export default function Home() {
                     </div>
                     {issue && <div role="status" className="failed-state"><span>{issue}</span></div>}
                     <div className="result-actions">
+                      <button onClick={() => editSubmittedJob(job)}>重新编辑</button>
                       {issue && (
                         <button onClick={() => void copyDiagnostics({ ...job, jobId: job.queueId, createdAt: job.submittedAt, error: issue })}>
                           {diagnosticCopied === job.queueId ? "已复制" : "复制诊断信息"}
@@ -2385,6 +2584,9 @@ export default function Home() {
                         alt={`生成结果 ${index + 1}`}
                         downloadName={`cherryin-${turn.createdAt}-${index + 1}.png`}
                         onOpen={() => setPreview({ turnId: turn.id, index })}
+                        priority={priorityTurnIds.has(turn.id)}
+                        compared={comparison.some((item) => item.turnId === turn.id && item.index === index)}
+                        onCompare={() => toggleComparison(turn.id, index)}
                         onUseReference={() => useResultAsReference(image, index)}
                       />
                     ))}
@@ -2502,6 +2704,34 @@ export default function Home() {
           <div className="bottom-composer">{composer}</div>
         )}
       </section>
+      {comparisonImages.length > 0 && (
+        <div className="comparison-dock" role="region" aria-label="对比选图">
+          {comparisonImages.length === 2
+            ? <button onClick={() => setComparisonOpen(true)}>查看对比（2 张）</button>
+            : <span role="status">已选 1 张，再选一张即可对比</span>}
+          <button aria-label="清除对比选择" onClick={() => setComparison([])}>×</button>
+        </div>
+      )}
+      {comparisonOpen && comparisonImages.length === 2 && (
+        <dialog ref={comparisonDialog} className="comparison-dialog" aria-labelledby="comparison-title"
+          onClose={() => setComparisonOpen(false)}>
+          <header>
+            <h2 id="comparison-title">图片对比</h2>
+            <button autoFocus onClick={() => comparisonDialog.current?.close()}>关闭</button>
+          </header>
+          <div className="comparison-grid">
+            {comparisonImages.map(({ turn, index, src }) => (
+              <figure key={`${turn.id}-${index}`}>
+                <img src={src} alt={`对比图 · 第 ${index + 1} 张`} />
+                <figcaption>
+                  <small>{recentTimeFormat.format(turn.createdAt)} · 第 {index + 1} 张</small>
+                  <span>{turn.prompt}</span>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </dialog>
+      )}
       {preview && previewTurn && (
         <div
           className="image-lightbox"
@@ -2948,7 +3178,7 @@ async function resumeServerJob(queueId: string, apiKey: string) {
 
 async function waitForServerJob(
   queueId: string,
-  onProgress: (images: string[]) => void,
+  onProgress: (images: string[], references?: unknown[]) => void,
 ) {
   const result = await waitForJobStatus({
     read: async (): Promise<JobStatusSnapshot> => {

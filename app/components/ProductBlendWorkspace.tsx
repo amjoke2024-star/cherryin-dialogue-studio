@@ -15,7 +15,6 @@ type ProductBlendWorkspaceProps = {
   image: { name: string; data: string };
   box: NormalizedBox | null;
   additionalPrompt: string;
-  busy: boolean;
   onBoxChange(box: NormalizedBox | null): void;
   onAdditionalPromptChange(value: string): void;
   onBack(): void;
@@ -57,7 +56,7 @@ export default function ProductBlendWorkspace(props: ProductBlendWorkspaceProps)
   const overlayRef = useRef<HTMLDivElement>(null);
 
   const beginDraw = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (props.busy || event.button !== 0 || event.target !== event.currentTarget) return;
+    if (event.button !== 0 || event.target !== event.currentTarget) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     const start = point(event);
     interaction.current = { kind: "draw", start };
@@ -163,7 +162,7 @@ export default function ProductBlendWorkspace(props: ProductBlendWorkspaceProps)
         </label>
         <div className="product-blend-actions">
           <button type="button" onClick={props.onBack}>返回重新选图</button>
-          <button type="button" className="primary" disabled={!isValidProductBox(props.box) || props.busy} onClick={props.onSubmit}>开始溶图</button>
+          <button type="button" className="primary" disabled={!isValidProductBox(props.box)} onClick={props.onSubmit}>开始溶图</button>
         </div>
       </div>
     </section>

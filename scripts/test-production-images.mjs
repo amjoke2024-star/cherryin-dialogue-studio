@@ -98,7 +98,11 @@ try {
   await card.getByRole("button", { name: "已收藏", exact: true }).waitFor();
   await page.getByRole("button", { name: "收藏", exact: true }).first().click();
   assert.equal(await recent.locator(".recent-item").count(), 1);
-  await page.getByText("¥0.1/张 × 1 · 默认组预计 ¥0.1", { exact: true }).waitFor();
+  const costLines = page.locator(".generation-estimate > span");
+  await costLines.first().waitFor();
+  assert.deepEqual(await costLines.allTextContents(), ["¥0.1/张 × 1", "默认组预计 ¥0.1"]);
+  assert.equal(await page.getByRole("button", { name: "文字效果增强" }).count(), 0);
+  await page.getByRole("button", { name: "引用已上传图片" }).waitFor();
   await card.getByAltText("生成结果 1").click();
   const dialog = page.getByRole("dialog", { name: "图片预览" });
   await waitForOriginal(page, 1);
@@ -153,7 +157,90 @@ try {
   const result = await page.evaluate(() => JSON.parse(localStorage.getItem("dialogue-studio-history"))
     .find((turn) => turn.id === "production-image-test"));
   assert.deepEqual(result.images, [...images, supplement]);
-  console.log("Production smoke test passed: history search, favorites, image references, price estimates, downloads and supplement.");
+  const promptBox = page.getByPlaceholder("上传参考图、输入文字，描述你想生成的图片。");
+  await promptBox.fill("刷新后继续这份草稿");
+  await page.getByRole("button", { name: "智能 | 2K | 1" }).click();
+  await page.getByRole("button", { name: "4:3", exact: true }).click();
+  await page.getByRole("button", { name: "3", exact: true }).click();
+  await page.keyboard.press("Escape");
+  const largeImage = Buffer.concat([originals[0], Buffer.alloc(5 * 1024 * 1024)]);
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "large-draft.png", mimeType: "image/png", buffer: largeImage,
+  });
+  let draftSaved = false;
+  for (let attempt = 0; attempt < 40 && !draftSaved; attempt += 1) {
+    draftSaved = await page.evaluate(() => new Promise((resolve) => {
+      const request = indexedDB.open("dialogue-studio-draft", 1);
+      request.onsuccess = () => {
+        const db = request.result;
+        const entry = db.transaction("draft").objectStore("draft").get("images");
+        entry.onsuccess = () => {
+          resolve(Boolean(entry.result?.attachments.some((item) => item.name === "large-draft.png")));
+          db.close();
+        };
+      };
+    }));
+    if (!draftSaved) await delay(100);
+  }
+  assert.ok(draftSaved, "Uploaded reference must be committed before reload");
+  await page.reload();
+  await page.locator(".prompt-card:not([inert])").waitFor();
+  assert.equal(await promptBox.inputValue(), "刷新后继续这份草稿");
+  await page.getByRole("button", { name: "4:3 | 2K | 3" }).waitFor();
+  await page.getByRole("button", { name: "Sunburst 2K" }).waitFor();
+  await page.waitForFunction(() => Array.from(document.querySelectorAll(".attachment-name img"))
+    .some((image) => (image.getAttribute("src")?.length || 0) > 5_000_000));
+
+  await page.getByRole("button", { name: "新对话" }).click();
+  assert.equal(await promptBox.inputValue(), "");
+  await page.reload();
+  await page.locator(".prompt-card:not([inert])").waitFor();
+  assert.equal(await promptBox.inputValue(), "");
+  assert.equal(await page.locator(".attachment-name").count(), 0);
+  const editSubmissions = [];
+  await page.route("**/api/jobs", async (route) => {
+    const job = route.request().postDataJSON();
+    editSubmissions.push(job);
+    await route.fulfill({ status: 202, json: { jobId: job.jobId, status: "running" } });
+  });
+  await page.route("**/api/jobs/*", (route) => {
+    const original = route.request().url().endsWith(editSubmissions[0]?.jobId || "/none");
+    return route.fulfill({ json: original
+      ? { status: "running", images: [images[0]], references: [{ name: "原参考图", data: images[1] }] }
+      : { status: "completed", images: [supplement] } });
+  });
+  await card.locator("figure").nth(1).getByRole("button", { name: "用作参考" }).click();
+  await promptBox.fill("原任务继续生成");
+  await page.getByRole("button", { name: "开始生成" }).click();
+  const running = page.locator("article.pending-entry").filter({ hasText: "原任务继续生成" });
+  await running.getByAltText("已完成结果 1").waitFor();
+  await running.getByRole("button", { name: "重新编辑" }).click();
+  assert.equal(await promptBox.inputValue(), "原任务继续生成");
+  assert.equal(await page.locator(".attachment-name img").getAttribute("src"), images[1]);
+  await page.getByRole("button", { name: "4:3 | 2K | 3" }).waitFor();
+  assert.equal(editSubmissions.length, 1);
+  await promptBox.fill("调整方向后单独生成");
+  await page.getByRole("button", { name: "开始生成" }).click();
+  await page.locator("article").filter({ hasText: "调整方向后单独生成" })
+    .getByAltText("生成结果 1").waitFor();
+  assert.equal(editSubmissions.length, 2);
+  assert.notEqual(editSubmissions[0].jobId, editSubmissions[1].jobId);
+  assert.equal(editSubmissions[0].prompt, "原任务继续生成");
+  assert.equal(editSubmissions[1].prompt, "调整方向后单独生成");
+  await running.getByAltText("已完成结果 1").waitFor();
+  await page.setViewportSize({ width: 1040, height: 800 });
+  const layout = await page.locator(".prompt-tools").evaluate((toolbar) => {
+    const send = toolbar.querySelector(".send").getBoundingClientRect();
+    const lines = [...toolbar.querySelectorAll(".generation-estimate > span")];
+    return {
+      width: send.width, height: send.height, fits: send.right <= toolbar.getBoundingClientRect().right + 1,
+      first: lines[0].getBoundingClientRect().top, second: lines[1].getBoundingClientRect().top,
+    };
+  });
+  assert.equal(layout.width, layout.height);
+  assert.ok(layout.width >= 40 && layout.first < layout.second && layout.fits);
+
+  console.log("Production smoke test passed: history search, favorites, image references, price estimates, downloads, supplement and draft recovery.");
 
 } catch (error) {
   console.error(serverOutput);
