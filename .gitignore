@@ -3,6 +3,7 @@ node_modules/
 .next/
 out/
 dist/
+outputs/
 *.tsbuildinfo
 
 # Generated images and local history
